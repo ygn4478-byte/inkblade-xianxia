@@ -7,9 +7,15 @@ export function createHud(container, handlers = {}) {
   const waveBadge = container.querySelector('#wave-badge');
   const bossBar = container.querySelector('#boss-bar');
   const bossName = container.querySelector('#boss-name');
+  const bossPhaseTag = container.querySelector('#boss-phase-tag');
+  const bossStunTag = container.querySelector('#boss-stun-tag');
   const bossHpFill = container.querySelector('#boss-hp-fill');
   const bossHpText = container.querySelector('#boss-hp-text');
-  const comboBadge = container.querySelector('#combo-badge');
+  const bossTicks = container.querySelector('#boss-ticks');
+  const bossShieldWrap = container.querySelector('#boss-shield-wrap');
+  const bossShieldFill = container.querySelector('#boss-shield-fill');
+  const bossShieldText = container.querySelector('#boss-shield-text');
+  const comboPill = container.querySelector('#combo-pill');
   const toastBadge = container.querySelector('#toast-badge');
   const btnMute = container.querySelector('#btn-mute');
   const btnPause = container.querySelector('#btn-pause');
@@ -28,6 +34,7 @@ export function createHud(container, handlers = {}) {
   let joyPointerId = null;
   let joyOrigin = { x: 0, y: 0 };
   let joyVec = { x: 0, y: 0 };
+  let renderedMaxPhases = 0;
   const keys = new Set();
   const MAX_JOY_R = 38;
 
@@ -74,7 +81,22 @@ export function createHud(container, handlers = {}) {
     btnMute?.setAttribute('aria-pressed', String(isMuted));
   }
 
-  function updateCdBtn(btn, cd, maxCd, extraClass) {
+  function renderBossTicks(maxPhases) {
+    if (!bossTicks || maxPhases === renderedMaxPhases) return;
+    renderedMaxPhases = maxPhases;
+    if (maxPhases <= 1) {
+      bossTicks.innerHTML = '';
+      return;
+    }
+    const marks = [];
+    for (let i = 1; i < maxPhases; i += 1) {
+      const pct = Math.round((i / maxPhases) * 1000) / 10;
+      marks.push(`<i class="boss-tick" style="left: ${pct}%"></i>`);
+    }
+    bossTicks.innerHTML = marks.join('');
+  }
+
+  function updateCdBtn(btn, cd, maxCd) {
     if (!btn) return;
     const overlay = btn.querySelector('.cd-overlay');
     const num = btn.querySelector('.cd-num');
@@ -83,7 +105,37 @@ export function createHud(container, handlers = {}) {
     btn.classList.toggle('on-cd', onCd);
     if (overlay) overlay.style.height = `${pct}%`;
     if (num) num.textContent = onCd ? `${cd.toFixed(1)}` : '';
-    if (extraClass) btn.classList.toggle(extraClass.name, extraClass.on);
+  }
+
+  function updateBoss(boss) {
+    if (!bossBar) return;
+    if (!boss) {
+      bossBar.classList.add('hidden');
+      return;
+    }
+    bossBar.classList.remove('hidden');
+    if (bossName) bossName.textContent = boss.name;
+    if (bossPhaseTag) {
+      const maxP = boss.maxPhases || 1;
+      bossPhaseTag.textContent = maxP > 1 ? `P${boss.phase || 1}/${maxP}` : '';
+      bossPhaseTag.classList.toggle('hidden', maxP <= 1);
+    }
+    if (bossStunTag) bossStunTag.classList.toggle('hidden', !boss.stunned);
+    bossBar.classList.toggle('is-stunned', Boolean(boss.stunned));
+    const bPct = boss.maxHp > 0 ? Math.max(0, Math.min(100, (boss.hp / boss.maxHp) * 100)) : 0;
+    if (bossHpFill) bossHpFill.style.width = `${bPct}%`;
+    if (bossHpText) bossHpText.textContent = `${boss.hp}/${boss.maxHp}`;
+    renderBossTicks(boss.maxPhases || 1);
+
+    const hasShield = boss.maxShield > 0 && boss.shield > 0;
+    if (bossShieldWrap) {
+      bossShieldWrap.classList.toggle('hidden', !hasShield);
+      if (hasShield) {
+        const sPct = Math.max(0, Math.min(100, (boss.shield / boss.maxShield) * 100));
+        if (bossShieldFill) bossShieldFill.style.width = `${sPct}%`;
+        if (bossShieldText) bossShieldText.textContent = `天道护盾 ${boss.shield}/${boss.maxShield}`;
+      }
+    }
   }
 
   function update(snap) {
@@ -97,29 +149,20 @@ export function createHud(container, handlers = {}) {
     if (realmBadge) realmBadge.textContent = snap.realmName;
     if (waveBadge) waveBadge.textContent = snap.boss ? '首领战' : `第${snap.waveIndex}/${snap.waveTotal}波`;
 
-    if (comboBadge) {
-      if (snap.combo >= 2) {
-        comboBadge.textContent = `${snap.combo} 连斩`;
-        comboBadge.classList.remove('hidden');
+    if (comboPill) {
+      if (snap.combo >= 3) {
+        comboPill.textContent = `连斩 ×${snap.combo}`;
+        comboPill.classList.remove('hidden');
       } else {
-        comboBadge.classList.add('hidden');
+        comboPill.classList.add('hidden');
       }
     }
 
-    if (bossBar) {
-      if (snap.boss) {
-        bossBar.classList.remove('hidden');
-        if (bossName) bossName.textContent = snap.boss.name;
-        const bPct = Math.max(0, Math.min(100, (snap.boss.hp / snap.boss.maxHp) * 100));
-        if (bossHpFill) bossHpFill.style.width = `${bPct}%`;
-        if (bossHpText) bossHpText.textContent = `${snap.boss.hp}/${snap.boss.maxHp}`;
-      } else {
-        bossBar.classList.add('hidden');
-      }
-    }
-
+    updateBoss(snap.boss);
     updateCdBtn(btnDash, snap.dashCd, snap.dashMaxCd);
-    for (const s of snap.skills || []) {
+
+    const skillList = Object.values(snap.skills || {});
+    for (const s of skillList) {
       const btn = skillBtns[s.id];
       if (!btn) continue;
       const locked = Boolean(s.locked);
@@ -133,7 +176,6 @@ export function createHud(container, handlers = {}) {
     }
   }
 
-  // Virtual joystick pointer tracking
   const onJoyDown = (e) => {
     if (!visible || joyPointerId !== null) return;
     e.preventDefault();
@@ -177,7 +219,6 @@ export function createHud(container, handlers = {}) {
   joyZone?.addEventListener('pointerup', onJoyEnd);
   joyZone?.addEventListener('pointercancel', onJoyEnd);
 
-  // Instant pointerdown action buttons
   const onDashDown = (e) => {
     e.preventDefault();
     e.stopPropagation();

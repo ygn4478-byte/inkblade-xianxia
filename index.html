@@ -7,6 +7,7 @@
   <title>墨剑问心 · 斩墨证道</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230B0D12' stroke='%23E8C26A' stroke-width='2'/%3E%3Cpath d='M16 4l2.5 14h-5L16 4zm-5 15h10v2H11v-2zm3.5 2h3v7h-3v-7z' fill='%23E8C26A'/%3E%3Ccircle cx='24' cy='24' r='3' fill='%23B4262A'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="./styles/overlays.css" />
 </head>
 <body>
   <div id="game-root">
@@ -54,17 +55,27 @@
 
         <div id="boss-bar" class="boss-bar hidden">
           <div class="boss-header">
-            <span id="boss-name" class="boss-name">玄铁碑傀</span>
+            <div class="boss-title-group">
+              <span id="boss-name" class="boss-name">玄铁碑傀</span>
+              <span id="boss-phase-tag" class="boss-phase-tag hidden">P1/2</span>
+              <span id="boss-stun-tag" class="boss-stun-tag hidden">破盾硬直</span>
+            </div>
             <span id="boss-hp-text" class="boss-hp-text">980/980</span>
           </div>
           <div class="boss-track">
             <div id="boss-hp-fill" class="boss-fill"></div>
-            <i class="boss-tick" style="left: 50%"></i>
+            <div id="boss-ticks" class="boss-ticks"></div>
+          </div>
+          <div id="boss-shield-wrap" class="boss-shield-wrap hidden">
+            <div class="boss-shield-track">
+              <div id="boss-shield-fill" class="boss-shield-fill"></div>
+              <span id="boss-shield-text" class="boss-shield-text">天道护盾</span>
+            </div>
           </div>
         </div>
 
         <div class="hud-subrow">
-          <span id="combo-badge" class="combo-badge hidden">0 连斩</span>
+          <span id="combo-pill" class="combo-pill hidden">连斩 ×0</span>
           <span id="toast-badge" class="toast-badge hidden"></span>
         </div>
       </header>
@@ -83,24 +94,24 @@
           <span class="cd-num"></span>
         </button>
 
-        <button id="btn-skill-wanjian" class="ctrl-btn skill-btn skill-1" type="button" data-skill="wanjian">
+        <button id="btn-skill-wanjian" class="ctrl-btn skill-btn skill-1" type="button" data-skill="wanjian" aria-label="万剑归宗">
           <span class="cd-overlay"></span>
           <span class="btn-label">万剑</span>
-          <span class="btn-cost">35灵</span>
+          <span class="btn-cost">35灵·J</span>
           <span class="cd-num"></span>
         </button>
 
-        <button id="btn-skill-bagua" class="ctrl-btn skill-btn skill-2 sealed" type="button" data-skill="bagua" disabled aria-disabled="true">
+        <button id="btn-skill-bagua" class="ctrl-btn skill-btn skill-2" type="button" data-skill="bagua" aria-label="八卦镇魔阵">
           <span class="cd-overlay"></span>
           <span class="btn-label">八卦</span>
-          <span class="btn-cost">筑基</span>
+          <span class="btn-cost">40灵·K</span>
           <span class="cd-num"></span>
         </button>
 
-        <button id="btn-skill-shenlei" class="ctrl-btn skill-btn skill-3 sealed" type="button" data-skill="shenlei" disabled aria-disabled="true">
+        <button id="btn-skill-shenlei" class="ctrl-btn skill-btn skill-3" type="button" data-skill="shenlei" aria-label="九霄神雷">
           <span class="cd-overlay"></span>
           <span class="btn-label">神雷</span>
-          <span class="btn-cost">金丹</span>
+          <span class="btn-cost">45灵·L</span>
           <span class="cd-num"></span>
         </button>
       </div>
